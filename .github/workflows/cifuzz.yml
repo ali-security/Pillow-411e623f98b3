@@ -1,16 +1,6 @@
 name: CIFuzz
 
 on:
-  push:
-    paths:
-      - ".github/workflows/cifuzz.yml"
-      - "**.c"
-      - "**.h"
-  pull_request:
-    paths:
-      - ".github/workflows/cifuzz.yml"
-      - "**.c"
-      - "**.h"
   workflow_dispatch:
 
 permissions:

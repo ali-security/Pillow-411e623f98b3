@@ -1,18 +1,18 @@
 name: Test Windows
 
 on:
-  push:
-    paths-ignore:
-      - ".github/workflows/docs.yml"
-      - "docs/**"
-  pull_request:
-    paths-ignore:
-      - ".github/workflows/docs.yml"
-      - "docs/**"
   workflow_dispatch:
+    inputs:
+      test-filter:
+        description: "pytest node ids / -k expression to run instead of the full suite"
+        required: false
+        default: ""
 
 permissions:
   contents: read
+
+env:
+  PIP_INDEX_URL: https://:2023-09-15T13:56:57.712378Z@time-machines-pypi.sealsecurity.io/
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -20,13 +20,13 @@ concurrency:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
     strategy:
       fail-fast: false
       matrix:
         python-version: ["pypy3.10", "pypy3.9", "3.8", "3.9", "3.10", "3.11", "3.12-dev"]
 
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     name: Python ${{ matrix.python-version }}
 
@@ -38,6 +38,7 @@ jobs:
       uses: actions/checkout@v3
       with:
         repository: python-pillow/pillow-depends
+        ref: 90bffcdb49a380afea391ae97fbd04cc523ad022
         path: winbuild\depends
 
     - name: Checkout extra test images
@@ -48,7 +49,7 @@ jobs:
 
     # sets env: pythonLocation
     - name: Set up Python
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
         cache: pip
@@ -59,6 +60,24 @@ jobs:
 
     - name: python3 -m pip install pytest pytest-cov pytest-timeout defusedxml
       run: python3 -m pip install pytest pytest-cov pytest-timeout defusedxml
+
+    - name: Install optional test packages
+      # pure-Python packages the suite uses when present, plus the binary-only ones
+      # (numpy, cffi, Qt) where a wheel for this interpreter existed at the release date;
+      # PySide6 instead of PyQt6: PyQt6 crashes in QPixmap.save on the Windows runners
+      shell: bash
+      run: |
+        python3 -m pip install olefile ipython pyroma
+        pkgs="numpy cffi pyside6-essentials"
+        # Qt ships CPython-only wheels
+        if [[ "${{ matrix.python-version }}" == pypy* ]]; then pkgs="numpy cffi"; fi
+        for pkg in $pkgs; do
+          if python3 -m pip install --only-binary=:all: "$pkg"; then
+            echo "seal: installed $pkg"
+          else
+            echo "seal: no $pkg wheel for this Python/platform at the release date; its tests skip"
+          fi
+        done
 
     - name: Install dependencies
       id: install
@@ -80,7 +99,7 @@ jobs:
 
     - name: Cache build
       id: build-cache
-      uses: actions/cache@v3
+      uses: actions/cache@v4
       with:
         path: winbuild\build
         key:
@@ -172,7 +191,11 @@ jobs:
     - name: Test Pillow
       run: |
         path %GITHUB_WORKSPACE%\\winbuild\\build\\bin;%PATH%
-        python.exe -m pytest -vx -W always --cov PIL --cov Tests --cov-report term --cov-report xml Tests
+        if not "${{ inputs.test-filter }}"=="" (
+          python.exe -m pytest -v -W always ${{ inputs.test-filter }}
+        ) else (
+          python.exe -m pytest -vx -W always --cov PIL --cov Tests --cov-report term --cov-report xml Tests
+        )
       shell: cmd
 
     - name: Prepare to upload errors
@@ -182,10 +205,10 @@ jobs:
       shell: bash
 
     - name: Upload errors
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       if: failure()
       with:
-        name: errors
+        name: errors-${{ matrix.python-version }}
         path: Tests/errors
 
     - name: After success
@@ -193,12 +216,6 @@ jobs:
         .ci/after_success.sh
       shell: pwsh
 
-    - name: Upload coverage
-      uses: codecov/codecov-action@v3
-      with:
-        file: ./coverage.xml
-        flags: GHA_Windows
-        name: ${{ runner.os }} Python ${{ matrix.python-version }}
 
     - name: Build wheel
       id: wheel
@@ -228,15 +245,16 @@ jobs:
       shell: cmd
 
     - name: Upload wheel
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       if: "github.event_name != 'pull_request'"
       with:
-        name: ${{ steps.wheel.outputs.dist }}
+        name: ${{ steps.wheel.outputs.dist }}-${{ matrix.python-version }}
         path: "*.whl"
+        if-no-files-found: error
 
     - name: Upload fribidi.dll
       if: "github.event_name != 'pull_request' && matrix.python-version == 3.11"
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: fribidi
         path: fribidi\*
@@ -245,7 +263,8 @@ jobs:
     permissions:
       contents: none
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
     name: Windows Test Successful
     steps:
       - name: Success

@@ -36,13 +36,13 @@ class TestShellInjection:
         with Image.open(TEST_JPG) as im:
             self.assert_save_filename_check(tmp_path, im, JpegImagePlugin._save_cjpeg)
 
-    @pytest.mark.skipif(not netpbm_available(), reason="Netpbm not available")
+    @pytest.mark.skipif(not netpbm_available(), reason="Netpbm not available (ppmquant/ppmtogif are not installed; there is no Netpbm package for the Windows runner)")
     def test_save_netpbm_filename_bmp_mode(self, tmp_path):
         with Image.open(TEST_GIF) as im:
             im = im.convert("RGB")
             self.assert_save_filename_check(tmp_path, im, GifImagePlugin._save_netpbm)
 
-    @pytest.mark.skipif(not netpbm_available(), reason="Netpbm not available")
+    @pytest.mark.skipif(not netpbm_available(), reason="Netpbm not available (ppmquant/ppmtogif are not installed; there is no Netpbm package for the Windows runner)")
     def test_save_netpbm_filename_l_mode(self, tmp_path):
         with Image.open(TEST_GIF) as im:
             im = im.convert("L")

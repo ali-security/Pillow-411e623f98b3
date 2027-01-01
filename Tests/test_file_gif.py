@@ -344,7 +344,7 @@ def test_palette_434(tmp_path):
             assert_image_equal(im, reloaded)
 
 
-@pytest.mark.skipif(not netpbm_available(), reason="Netpbm not available")
+@pytest.mark.skipif(not netpbm_available(), reason="Netpbm not available (ppmquant/ppmtogif are not installed; there is no Netpbm package for the Windows runner)")
 def test_save_netpbm_bmp_mode(tmp_path):
     with Image.open(TEST_GIF) as img:
         img = img.convert("RGB")
@@ -355,7 +355,7 @@ def test_save_netpbm_bmp_mode(tmp_path):
             assert_image_similar(img, reloaded.convert("RGB"), 0)
 
 
-@pytest.mark.skipif(not netpbm_available(), reason="Netpbm not available")
+@pytest.mark.skipif(not netpbm_available(), reason="Netpbm not available (ppmquant/ppmtogif are not installed; there is no Netpbm package for the Windows runner)")
 def test_save_netpbm_l_mode(tmp_path):
     with Image.open(TEST_GIF) as img:
         img = img.convert("L")

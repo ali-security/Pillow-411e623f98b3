@@ -5,7 +5,7 @@ from PIL import ImageQt
 from .helper import assert_image_equal, assert_image_equal_tofile, hopper
 
 pytestmark = pytest.mark.skipif(
-    not ImageQt.qt_is_installed, reason="Qt bindings are not installed"
+    not ImageQt.qt_is_installed, reason="Qt bindings are not installed (no PyQt6/PySide6 wheel for this Python/platform at the 2023-09-15 release date)"
 )
 
 if ImageQt.qt_is_installed:

@@ -6,7 +6,7 @@ from PIL import Image
 
 from .helper import assert_deep_equal, assert_image, hopper, skip_unless_feature
 
-numpy = pytest.importorskip("numpy", reason="NumPy not installed")
+numpy = pytest.importorskip("numpy", reason="NumPy not installed (no NumPy wheel for this Python/platform at the 2023-09-15 release date)")
 
 TEST_IMAGE_SIZE = (10, 10)
 

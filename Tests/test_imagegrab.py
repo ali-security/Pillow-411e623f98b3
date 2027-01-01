@@ -32,7 +32,7 @@ class TestImageGrab:
         except OSError as e:
             pytest.skip(str(e))
 
-    @pytest.mark.skipif(Image.core.HAVE_XCB, reason="tests missing XCB")
+    @pytest.mark.skipif(Image.core.HAVE_XCB, reason="Pillow is built with XCB here; this test covers builds without XCB")
     def test_grab_no_xcb(self):
         if sys.platform not in ("win32", "darwin") and not shutil.which(
             "gnome-screenshot"

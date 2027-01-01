@@ -116,7 +116,7 @@ class TestImagePutPixel(AccessTest):
 
         assert_image_equal(im1, im2)
 
-    @pytest.mark.skipif(numpy is None, reason="NumPy not installed")
+    @pytest.mark.skipif(numpy is None, reason="NumPy not installed (no NumPy wheel for this Python/platform at the 2023-09-15 release date)")
     def test_numpy(self):
         im = hopper()
         pix = im.load()
@@ -233,18 +233,18 @@ class TestImageGetPixel(AccessTest):
 
 
 @pytest.mark.filterwarnings("ignore::DeprecationWarning")
-@pytest.mark.skipif(cffi is None, reason="No CFFI")
+@pytest.mark.skipif(cffi is None, reason="No CFFI (no cffi wheel for this Python/platform at the 2023-09-15 release date)")
 class TestCffiPutPixel(TestImagePutPixel):
     _need_cffi_access = True
 
 
 @pytest.mark.filterwarnings("ignore::DeprecationWarning")
-@pytest.mark.skipif(cffi is None, reason="No CFFI")
+@pytest.mark.skipif(cffi is None, reason="No CFFI (no cffi wheel for this Python/platform at the 2023-09-15 release date)")
 class TestCffiGetPixel(TestImageGetPixel):
     _need_cffi_access = True
 
 
-@pytest.mark.skipif(cffi is None, reason="No CFFI")
+@pytest.mark.skipif(cffi is None, reason="No CFFI (no cffi wheel for this Python/platform at the 2023-09-15 release date)")
 class TestCffi(AccessTest):
     _need_cffi_access = True
 

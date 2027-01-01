@@ -391,7 +391,7 @@ class TestColorLut3DFilter:
         assert tuple(lut.size) == (2, 2, 2)
         assert lut.table == list(range(4)) * 8
 
-    @pytest.mark.skipif(numpy is None, reason="NumPy not installed")
+    @pytest.mark.skipif(numpy is None, reason="NumPy not installed (no NumPy wheel for this Python/platform at the 2023-09-15 release date)")
     def test_numpy_sources(self):
         table = numpy.ones((5, 6, 7, 3), dtype=numpy.float16)
         with pytest.raises(ValueError, match="should have either channels"):
@@ -424,7 +424,7 @@ class TestColorLut3DFilter:
         table[0] = 33
         assert lut.table[0] == 33
 
-    @pytest.mark.skipif(numpy is None, reason="NumPy not installed")
+    @pytest.mark.skipif(numpy is None, reason="NumPy not installed (no NumPy wheel for this Python/platform at the 2023-09-15 release date)")
     def test_numpy_formats(self):
         g = Image.linear_gradient("L")
         im = Image.merge(

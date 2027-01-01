@@ -65,7 +65,11 @@ def test_libjpeg_turbo_version():
     assert re.search(r"\d+\.\d+\.\d+$", features.version("libjpeg_turbo"))
 
 
-@skip_unless_feature("libimagequant")
+@pytest.mark.skipif(
+    not features.check("libimagequant"),
+    reason="libimagequant not available: this Pillow build does not include it "
+    "(the release wheels do not bundle libimagequant)",
+)
 def test_libimagequant_version():
     assert re.search(r"\d+\.\d+\.\d+$", features.version("libimagequant"))
 

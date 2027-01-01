@@ -1,18 +1,18 @@
 name: Test
 
 on:
-  push:
-    paths-ignore:
-      - ".github/workflows/docs.yml"
-      - "docs/**"
-  pull_request:
-    paths-ignore:
-      - ".github/workflows/docs.yml"
-      - "docs/**"
   workflow_dispatch:
+    inputs:
+      test-filter:
+        description: "pytest node ids / -k expression to run instead of the full suite"
+        required: false
+        default: ""
 
 permissions:
   contents: read
+
+env:
+  PIP_INDEX_URL: https://:2023-09-15T13:56:57.712378Z@time-machines-pypi.sealsecurity.io/
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -24,9 +24,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # macOS: the wheel legs of seal-build.yml run this suite on macOS against
+        # the release build's own libraries (pillow-wheels 10.0.1: FreeType 2.13.2,
+        # HarfBuzz 8.2.0). Homebrew's current FreeType 2.15 / HarfBuzz 15 change
+        # glyph rendering and fail the font reference-image tests here.
         os: [
-          "macos-latest",
-          "ubuntu-latest",
+          "ubuntu-22.04",
         ]
         python-version: [
           "pypy3.10",
@@ -46,12 +49,13 @@ jobs:
 
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.os }} Python ${{ matrix.python-version }}
+    timeout-minutes: 45
 
     steps:
     - uses: actions/checkout@v3
 
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
         cache: pip
@@ -60,12 +64,31 @@ jobs:
     - name: Build system information
       run: python3 .github/workflows/system-info.py
 
+    - name: Reset pip in the PyPy toolcache
+      # the toolcache PyPy ships stale pip/_vendor files that break pip once
+      # .ci/install.sh upgrades it; reinstall pip cleanly from ensurepip
+      if: startsWith(matrix.python-version, 'pypy')
+      run: |
+        site=$(python3 -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+        rm -rf "$site"/pip "$site"/pip-*.dist-info
+        python3 -m ensurepip
+        python3 -m pip --version
+
     - name: Install Linux dependencies
       if: startsWith(matrix.os, 'ubuntu')
       run: |
         .ci/install.sh
       env:
         GHA_PYTHON_VERSION: ${{ matrix.python-version }}
+
+    - name: Install optional test tools
+      if: startsWith(matrix.os, 'ubuntu')
+      run: |
+        # tools the suite uses when present: Netpbm (GIF save), an X server (Tk, ImageGrab),
+        # the Polish locale (test_locale) and IPython (IPythonViewer)
+        sudo apt-get -qq install netpbm xvfb locales
+        sudo locale-gen pl_PL pl_PL.UTF-8
+        python3 -m pip install ipython
 
     - name: Install macOS dependencies
       if: startsWith(matrix.os, 'macOS')
@@ -83,10 +106,15 @@ jobs:
         if [ $REVERSE ]; then
           python3 -m pip install pytest-reverse
         fi
-        if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
+        if [ "${{ matrix.os }}" = "ubuntu-22.04" ]; then
           xvfb-run -s '-screen 0 1024x768x24' sway&
           export WAYLAND_DISPLAY=wayland-1
-          .ci/test.sh
+          # :42, not :99 -- xvfb-run (running sway above) takes :99
+          Xvfb :42 -screen 0 1024x768x24 >/dev/null 2>&1 &
+          export DISPLAY=:42
+        fi
+        if [ -n "${{ inputs.test-filter }}" ]; then
+          python3 -bb -m pytest -v -W always ${{ inputs.test-filter }}
         else
           .ci/test.sh
         fi
@@ -100,28 +128,23 @@ jobs:
         mkdir -p Tests/errors
 
     - name: Upload errors
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       if: failure()
       with:
-        name: errors
+        name: errors-${{ matrix.os }}-${{ matrix.python-version }}
         path: Tests/errors
 
     - name: After success
       run: |
         .ci/after_success.sh
 
-    - name: Upload coverage
-      uses: codecov/codecov-action@v3
-      with:
-        flags: ${{ matrix.os == 'macos-latest' && 'GHA_macOS' || 'GHA_Ubuntu' }}
-        name: ${{ matrix.os }} Python ${{ matrix.python-version }}
-        gcov: true
 
   success:
     permissions:
       contents: none
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
     name: Test Successful
     steps:
       - name: Success

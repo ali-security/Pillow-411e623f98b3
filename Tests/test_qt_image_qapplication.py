@@ -39,7 +39,7 @@ def roundtrip(expected):
     assert_image_similar(result, expected.convert("RGB"), 1)
 
 
-@pytest.mark.skipif(not ImageQt.qt_is_installed, reason="Qt bindings are not installed")
+@pytest.mark.skipif(not ImageQt.qt_is_installed, reason="Qt bindings are not installed (no PyQt6/PySide6 wheel for this Python/platform at the 2023-09-15 release date)")
 def test_sanity(tmp_path):
     # Segfault test
     app = QApplication([])
